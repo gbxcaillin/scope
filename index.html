@@ -52,6 +52,12 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .scope .price { font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .scope .fixed { color: var(--muted); cursor: default; }
 .scope .fixed:hover { background: none; }
+.scope label { align-items: start; }
+.scope input { margin-top: 2px; }
+.scope .goal-q { display: block; font-size: 0.78rem; font-style: italic; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+.goal { background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 4px; padding: 8px 12px; margin: 0 0 12px; color: var(--ink); }
+.goal .label { margin: 0 0 2px; color: var(--accent); }
+.goal p { margin: 0; font-weight: 600; }
 input:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .verdict { border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; font-size: 1.02rem; color: var(--ink); background: var(--navy-soft); border: 1px solid var(--rule); }
 .verdict strong { font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; display: block; margin-bottom: 2px; }
@@ -162,7 +168,7 @@ body { padding-bottom: 96px; }
       <div id="bals"></div>
       <p class="label">Scope</p>
       <div class="scope" id="scope">
-        <label class="fixed"><input type="checkbox" checked disabled><span>Super and insurance</span><span class="price">always</span></label>
+        <label class="fixed"><input type="checkbox" checked disabled><span>Super and insurance<span class="goal-q" id="goal_super"></span></span><span class="price">always</span></label>
       </div>
       <div class="bal outbal" id="outWrap" hidden>
         <div class="row"><label for="outNum">Investments outside super</label><span class="numwrap">$<input type="number" id="outNum" class="numbox" value="150000" min="0" step="1000"></span></div>
@@ -640,6 +646,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     { id: "hol", label: "Holistic", mods: ["cash", "debt", "prop", "inv", "tax", "edu", "est"], init: 7500, ong: 5800 }
   ];
   var START = ["cash", "edu"];
+  // The goal of each area of advice, as the one question that area answers for the client.
+  // Shown in the scope picker, the meeting notes, the call script, the scoping notes and the document request email.
+  var GOALS = {
+    super: "Is your super invested to suit you, and would your family be looked after if something happened to you?",
+    cash: "How much can you put toward your goals each month, and how do we make that happen?",
+    debt: "How can you pay off your debt sooner, and for less?",
+    prop: "Is an investment property right for you, and is it set up the right way?",
+    inv: "Is your money outside super working as hard as it could, and owned the right way?",
+    tax: "How can you and your partner pay less tax each year?",
+    edu: "How will you pay for your children's education without putting your other goals at risk?",
+    est: "Will your assets pass to the right people, in the right way, if something happens to you?"
+  };
   var byId = {}; MODS.forEach(function (m) { byId[m.id] = m; });
   function inclList(ids, extras) {
     extras = extras || [];
@@ -653,8 +671,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   var scope = document.getElementById("scope");
   MODS.forEach(function (m) {
     scope.insertAdjacentHTML("beforeend", '<label><input type="checkbox" id="c_' + m.id + '"' + (START.indexOf(m.id) >= 0 ? " checked" : "") +
-      '><span>' + m.label + '</span><span class="price" id="pr_' + m.id + '"></span></label>');
+      '><span>' + m.label + '<span class="goal-q">' + GOALS[m.id] + '</span></span><span class="price" id="pr_' + m.id + '"></span></label>');
   });
+  document.getElementById("goal_super").textContent = GOALS.super;
   var grid = document.getElementById("priceGrid");
   var h = '<div><div class="pf head"><span>Module</span><span>Initial</span><span>Ongoing</span></div>';
   MODS.forEach(function (m) {
@@ -984,6 +1003,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   var notes = document.getElementById("notes");
   SECTIONS.forEach(function (sec) {
     var h = '<section class="nsec" id="sec_' + sec.id + '"><h3>' + esc(sec.label) + '</h3>';
+    if (GOALS[sec.id]) h += '<div class="goal"><p class="label">Goal: the question we\'re answering</p><p>' + esc(GOALS[sec.id]) + '</p></div>';
     sec.q.forEach(function (q, i) {
       h += '<div class="qa"><label for="q_' + sec.id + '_' + i + '">' + esc(q) + '</label><textarea id="q_' + sec.id + '_' + i + '" rows="2"></textarea></div>';
     });
@@ -1104,9 +1124,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
       head("Confirm what is in scope");
       say("From what we've discussed, you'd like us to look into:");
-      li("Super and insurance, which is always part of the service");
-      tk.forEach(function (id) { li(byId[id].label); });
-      say("Is that right? Is there anything you'd like to add or take out?");
+      li("Super and insurance, which is always part of the service: " + GOALS.super);
+      tk.forEach(function (id) { li(byId[id].label + ": " + GOALS[id]); });
+      say("Is that right? Are those the questions you want answered? Is there anything you'd like to add or take out?");
       if (!tk.length) tip("No other modules in scope: this client is super and insurance only.");
 
       head("The package and the overall cost");
@@ -1142,22 +1162,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       say("We'll take a look at everything and see which areas need improving. Where something is already working well, we'll tell you and won't change it. I'll quickly go through what each area is, and if you have questions I can talk through the benefits.");
 
       head("What each area is, and what we'll need");
-      function area(label, help, docs, benefit, fee) {
+      function area(label, help, docs, benefit, fee, goal) {
         sub(label);
+        if (goal) text("Goal: " + goal, { size: 10, bold: true, color: MAG, x: M + 2, width: CW - 2, after: 1.5 });
         say(help);
         if (benefit) tip("If they ask: " + benefit);
         if (fee) tip(fee);
         if (docs.length) { text("What we will need:", { size: 9, bold: true, color: MUTED, x: M + 2, after: 0.6 }); docs.forEach(function (d) { text("- " + d, { size: 9, color: MUTED, x: M + 6, width: CW - 6, after: 0.4 }); }); y += 1.5; }
         else if (label !== "Super and insurance") { text("What we will need: no documents. We'll ask on the follow-up call.", { size: 9, color: MUTED, x: M + 2, after: 1.5 }); }
       }
-      area("Super and insurance", "Super we already know. We'll go over your risk profile and make sure your investments line up with your beliefs, and we'll look into the underlying performance as well. You can call us anytime about those investments. That's the 1.1% ongoing.", [], BENEFIT.super, "");
+      area("Super and insurance", "Super we already know. We'll go over your risk profile and make sure your investments line up with your beliefs, and we'll look into the underlying performance as well. You can call us anytime about those investments. That's the 1.1% ongoing.", [], BENEFIT.super, "", GOALS.super);
       tk.forEach(function (id) {
         var fee = "";
         if (q) {
           var f = itemFor(q.initItems, byId[id].label), g = itemFor(q.ongItems, byId[id].label);
           if (f !== null) fee = "Fee for this section: up to " + money.format(f) + " initial" + (g ? ", then up to " + money.format(g) + " a year" : "") + ". If it needs no changes, we deduct it.";
         }
-        area(byId[id].label, HELP[id], docsFor(id), BENEFIT[id], fee);
+        area(byId[id].label, HELP[id], docsFor(id), BENEFIT[id], fee, GOALS[id]);
       });
 
       head("Questions for you");
@@ -1197,8 +1218,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     rule();
     text("Scope", { size: 12, bold: true, color: NAVY });
     var t = tickedIds();
-    text("- Super and insurance", { x: M + 2 });
-    t.forEach(function (id) { text("- " + byId[id].label, { x: M + 2, after: 1 }); });
+    text("- Super and insurance", { x: M + 2, after: 0.4 });
+    text("Goal: " + GOALS.super, { size: 9, color: MUTED, x: M + 5, width: CW - 5, after: 1 });
+    t.forEach(function (id) {
+      text("- " + byId[id].label, { x: M + 2, after: 0.4 });
+      text("Goal: " + GOALS[id], { size: 9, color: MUTED, x: M + 5, width: CW - 5, after: 1 });
+    });
     y += 2;
     text("Fee comparison and quote", { size: 12, bold: true, color: NAVY });
     text(document.getElementById("verdict").innerText.replace(/\n+/g, ". "), { size: 10, bold: true, color: MAG, after: 3 });
@@ -1246,6 +1271,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if (!(sec.always || t.indexOf(sec.id) >= 0)) return;
       ensure(14);
       text(sec.label, { size: 11, bold: true, color: NAVY, after: 1.5 });
+      if (GOALS[sec.id]) text("Goal: " + GOALS[sec.id], { size: 9.5, bold: true, color: MAG, after: 1.5 });
       sec.q.forEach(function (q, i) {
         text(q, { size: 9.5, bold: true, after: 0.8 });
         var a = document.getElementById("q_" + sec.id + "_" + i).value.trim();
@@ -1342,6 +1368,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if (!list.length) return;
       var si = SECINFO[g.id] || {};
       lines.push("----------------------------------------", g.label.toUpperCase());
+      if (GOALS[g.id]) lines.push("The question we're answering: " + GOALS[g.id]);
       if (si.why) lines.push(si.why);
       lines.push("");
       list.forEach(function (d, i) {
