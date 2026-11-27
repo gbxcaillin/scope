@@ -58,6 +58,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .goal { background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: 4px; padding: 8px 12px; margin: 0 0 12px; color: var(--ink); }
 .goal .label { margin: 0 0 2px; color: var(--accent); }
 .goal p { margin: 0; font-weight: 600; }
+.goal .qa { margin: 8px 0 2px; }
 input:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .verdict { border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; font-size: 1.02rem; color: var(--ink); background: var(--navy-soft); border: 1px solid var(--rule); }
 .verdict strong { font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; display: block; margin-bottom: 2px; }
@@ -1003,7 +1004,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   var notes = document.getElementById("notes");
   SECTIONS.forEach(function (sec) {
     var h = '<section class="nsec" id="sec_' + sec.id + '"><h3>' + esc(sec.label) + '</h3>';
-    if (GOALS[sec.id]) h += '<div class="goal"><p class="label">Goal: the question we\'re answering</p><p>' + esc(GOALS[sec.id]) + '</p></div>';
+    if (GOALS[sec.id]) h += '<div class="goal"><p class="label">Goal: the question we\'re answering</p><p>' + esc(GOALS[sec.id]) + '</p>' +
+      '<div class="qa"><label for="g_' + sec.id + '">Client\'s response</label><textarea id="g_' + sec.id + '" rows="2"></textarea></div></div>';
     sec.q.forEach(function (q, i) {
       h += '<div class="qa"><label for="q_' + sec.id + '_' + i + '">' + esc(q) + '</label><textarea id="q_' + sec.id + '_' + i + '" rows="2"></textarea></div>';
     });
@@ -1271,7 +1273,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       if (!(sec.always || t.indexOf(sec.id) >= 0)) return;
       ensure(14);
       text(sec.label, { size: 11, bold: true, color: NAVY, after: 1.5 });
-      if (GOALS[sec.id]) text("Goal: " + GOALS[sec.id], { size: 9.5, bold: true, color: MAG, after: 1.5 });
+      if (GOALS[sec.id]) {
+        text("Goal: " + GOALS[sec.id], { size: 9.5, bold: true, color: MAG, after: 0.8 });
+        var ga = document.getElementById("g_" + sec.id).value.trim();
+        text(ga || "(not answered)", { size: 9.5, color: ga ? [40, 45, 60] : MUTED, x: M + 3, width: CW - 3, after: 2 });
+      }
       sec.q.forEach(function (q, i) {
         text(q, { size: 9.5, bold: true, after: 0.8 });
         var a = document.getElementById("q_" + sec.id + "_" + i).value.trim();
